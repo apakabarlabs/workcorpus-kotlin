@@ -34,7 +34,8 @@ class FixtureCopyTests {
         assertEquals(
             SHARED.toSet(),
             Fixtures.copied(),
-            "the copied fixtures differ from the list of shared ones: run `make sync-yaml` in workcorpus-swift and update the list",
+            "the copied fixtures differ from the list of shared ones: " +
+                "run `make sync-yaml` in workcorpus-swift and update the list",
         )
     }
 

@@ -43,7 +43,7 @@ class PieceAsset(
         heard: String?,
     ): String {
         val place = "s${padded(piece, PIECE_DIGITS)}-l${padded(line, LINE_DIGITS)}"
-        val said = slug(heard ?: "")
+        val said = slug(heard.orEmpty())
         return if (said.isEmpty()) place else "$place-$said"
     }
 

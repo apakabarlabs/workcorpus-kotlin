@@ -24,12 +24,25 @@ class LargeWorkTests {
         buildString {
             append("language: eng\n")
             append(pieces)
-            append("parts:\n  - title: All\n    summary: Every piece.\n    first: 1\n")
-            append("    last: $PIECES\n")
-            append("free: [1]\n")
-            append("stage_field:\n  untouched_below: 0.001\n  begun_below: 0.5\n  most_below: 1.0\n")
-            append("difficult_words:\n  score_threshold: 3\n")
-            append("interior_marks: \"'’-\"\nelisions: {}\n")
+            append(
+                """
+                parts:
+                  - title: All
+                    summary: Every piece.
+                    first: 1
+                    last: $PIECES
+                free: [1]
+                stage_field:
+                  untouched_below: 0.001
+                  begun_below: 0.5
+                  most_below: 1.0
+                difficult_words:
+                  score_threshold: 3
+                interior_marks: "'’-"
+                elisions: {}
+                """.trimIndent(),
+            )
+            append("\n")
         }
 
     @Test

@@ -50,7 +50,7 @@ data class WorkCase(
     private fun decodeJsonBook(document: String): Work {
         val work = Json.decodeFromString(Work.serializer(), document)
         WorkCorpus.validate(work.pieces)
-        WorkCorpus.validateConfiguration(work)
+        validateConfiguration(work)
         return work
     }
 }
@@ -97,7 +97,8 @@ data class WorkCases(
     val cases: List<WorkCase>,
 ) {
     companion object {
-        fun shared(): WorkCases = Json.decodeFromJsonElement(serializer(), json(Load().loadOne(Fixtures.text("work-cases"))))
+        fun shared(): WorkCases =
+            Json.decodeFromJsonElement(serializer(), json(Load().loadOne(Fixtures.text("work-cases"))))
 
         private fun json(value: Any?): JsonElement =
             when (value) {

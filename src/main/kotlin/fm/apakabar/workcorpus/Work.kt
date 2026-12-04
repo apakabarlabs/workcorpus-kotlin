@@ -103,20 +103,34 @@ internal object WorkSerializer : KSerializer<Work> {
             element("difficult_words", DifficultWordsConfigurationSerializer.descriptor)
         }
 
+    private val languageIndex = descriptor.getElementIndex("language")
+    private val interiorMarksIndex = descriptor.getElementIndex("interior_marks")
+    private val elisionsIndex = descriptor.getElementIndex("elisions")
+    private val piecesIndex = descriptor.getElementIndex("pieces")
+    private val partsIndex = descriptor.getElementIndex("parts")
+    private val freeIndex = descriptor.getElementIndex("free")
+    private val stageFieldIndex = descriptor.getElementIndex("stage_field")
+    private val difficultWordsIndex = descriptor.getElementIndex("difficult_words")
+
     override fun deserialize(decoder: Decoder): Work = readWork(treeOf(decoder))
 
     override fun serialize(
         encoder: Encoder,
         value: Work,
     ) = encoder.encodeStructure(descriptor) {
-        encodeStringElement(descriptor, 0, value.language)
-        encodeStringElement(descriptor, 1, value.interiorMarks)
-        encodeSerializableElement(descriptor, 2, elisions, value.elisions)
-        encodeSerializableElement(descriptor, 3, pieces, value.pieces)
-        encodeSerializableElement(descriptor, 4, parts, value.parts)
-        encodeSerializableElement(descriptor, 5, free, value.free)
-        encodeSerializableElement(descriptor, 6, StageFieldScaleSerializer, value.stageField)
-        encodeSerializableElement(descriptor, 7, DifficultWordsConfigurationSerializer, value.difficultWords)
+        encodeStringElement(descriptor, languageIndex, value.language)
+        encodeStringElement(descriptor, interiorMarksIndex, value.interiorMarks)
+        encodeSerializableElement(descriptor, elisionsIndex, elisions, value.elisions)
+        encodeSerializableElement(descriptor, piecesIndex, pieces, value.pieces)
+        encodeSerializableElement(descriptor, partsIndex, parts, value.parts)
+        encodeSerializableElement(descriptor, freeIndex, free, value.free)
+        encodeSerializableElement(descriptor, stageFieldIndex, StageFieldScaleSerializer, value.stageField)
+        encodeSerializableElement(
+            descriptor,
+            difficultWordsIndex,
+            DifficultWordsConfigurationSerializer,
+            value.difficultWords,
+        )
     }
 }
 

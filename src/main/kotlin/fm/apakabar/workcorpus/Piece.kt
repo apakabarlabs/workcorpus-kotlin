@@ -43,14 +43,14 @@ data class Piece(
     val cutSizes: Map<String, List<Int>> = emptyMap(),
 ) {
     init {
-        WorkCorpus.validateCuts(piece = number, lines = lines.size, cutSizes = cutSizes)
+        validateCuts(piece = number, lines = lines.size, cutSizes = cutSizes)
     }
 
     /** Stable identity, equal to the piece number. */
     val id: Int get() = number
 
     /** First printed line, or an empty string when the piece has no lines. */
-    val openingLine: String get() = lines.firstOrNull() ?: ""
+    val openingLine: String get() = lines.firstOrNull().orEmpty()
 
     /**
      * The line ranges a reader takes in one attempt at this stage.
@@ -83,15 +83,62 @@ internal object PieceSerializer : KSerializer<Piece> {
             element("cuts", cuts.descriptor, isOptional = true)
         }
 
+    private val numberIndex = descriptor.getElementIndex("number")
+    private val titleIndex = descriptor.getElementIndex("title")
+    private val linesIndex = descriptor.getElementIndex("lines")
+    private val cutsIndex = descriptor.getElementIndex("cuts")
+
     override fun deserialize(decoder: Decoder): Piece = readPiece(treeOf(decoder))
 
     override fun serialize(
         encoder: Encoder,
         value: Piece,
     ) = encoder.encodeStructure(descriptor) {
-        encodeIntElement(descriptor, 0, value.number)
-        encodeStringElement(descriptor, 1, value.title)
-        encodeSerializableElement(descriptor, 2, lines, value.lines)
-        if (value.cutSizes.isNotEmpty()) encodeSerializableElement(descriptor, 3, cuts, value.cutSizes)
+        encodeIntElement(descriptor, numberIndex, value.number)
+        encodeStringElement(descriptor, titleIndex, value.title)
+        encodeSerializableElement(descriptor, linesIndex, lines, value.lines)
+        if (value.cutSizes.isNotEmpty()) encodeSerializableElement(descriptor, cutsIndex, cuts, value.cutSizes)
     }
 }
+
+private fun validateCuts(
+    piece: Int,
+    lines: Int,
+    cutSizes: Map<String, List<Int>>,
+) {
+    val labels = cutSizes.entries.sortedWith { a, b -> compareCodePoints(a.key, b.key) }
+    for ((label, sizes) in labels) {
+        requireCuttableStage(piece = piece, label = label)
+        validateCutSizes(piece = piece, label = label, sizes = sizes, lines = lines)
+    }
+}
+
+private fun requireCuttableStage(
+    piece: Int,
+    label: String,
+) {
+    val stage =
+        ReadingStage.entries.firstOrNull { it.label == label }
+            ?: throw WorkCorpus.WorkShapeError.CutsForUnknownStage(piece = piece, stage = label)
+    if (stage == ReadingStage.LINE) throw WorkCorpus.WorkShapeError.CutsForLineStage(piece = piece)
+}
+
+private fun validateCutSizes(
+    piece: Int,
+    label: String,
+    sizes: List<Int>,
+    lines: Int,
+) {
+    sizes.firstOrNull { it <= 0 }?.let { empty ->
+        throw WorkCorpus.WorkShapeError.EmptyCut(piece = piece, stage = label, size = empty)
+    }
+    val cut = sizes.sumOf { it.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    if (cut != lines) {
+        throw WorkCorpus.WorkShapeError.CutsDoNotCoverThePiece(piece = piece, stage = label, cut = cut, lines = lines)
+    }
+}
+
+private fun compareCodePoints(
+    a: String,
+    b: String,
+): Int = java.util.Arrays.compare(a.codePoints().toArray(), b.codePoints().toArray())

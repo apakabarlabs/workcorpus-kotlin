@@ -48,7 +48,9 @@ private class YamlTree {
     fun visit(event: Event) {
         when (event) {
             is DocumentStartEvent ->
-                if (root != null) throw WorkCorpus.DocumentError("The work cannot be read as YAML: a second document follows it.")
+                if (root != null) {
+                    throw WorkCorpus.DocumentError("The work cannot be read as YAML: a second document follows it.")
+                }
             is CollectionEndEvent -> placed(open.removeLast().closed())
             is NodeEvent -> visitNode(event)
             else -> Unit
@@ -60,7 +62,7 @@ private class YamlTree {
         if (parent != null && parent.awaitingKey) return visitKey(event, parent)
         val place = parent?.placeOfNext().orEmpty()
         val shown = place.ifEmpty { "top level" }
-        if (event is AliasEvent || event.anchor != null) throw WorkCorpus.WorkShapeError.YamlReference(shown)
+        if (isReference(event)) throw WorkCorpus.WorkShapeError.YamlReference(shown)
         if (isTagged(event)) throw WorkCorpus.WorkShapeError.ExplicitTag(shown)
         when (event) {
             is CollectionStartEvent -> open.addLast(OpenCollection(place, mapping = event is MappingStartEvent))
@@ -72,13 +74,10 @@ private class YamlTree {
         event: NodeEvent,
         mapping: OpenCollection,
     ) {
-        val shown = mapping.place.ifEmpty { "top level" }
-        if (event is AliasEvent || event.anchor != null) throw WorkCorpus.WorkShapeError.YamlReference(shown)
-        if (event !is ScalarEvent) throw WorkCorpus.DocumentError("The work's $shown has a key that is not text.")
-        if (event.value == "<<") throw WorkCorpus.WorkShapeError.YamlReference(shown)
-        if (isTagged(event)) throw WorkCorpus.WorkShapeError.ExplicitTag(within(mapping.place, event.value))
-        if (event.value in mapping.entries) throw WorkCorpus.WorkShapeError.RepeatedKey(event.value)
-        mapping.key = event.value
+        val key = keyOf(event, mapping.place)
+        if (isTagged(key)) throw WorkCorpus.WorkShapeError.ExplicitTag(within(mapping.place, key.value))
+        if (key.value in mapping.entries) throw WorkCorpus.WorkShapeError.RepeatedKey(key.value)
+        mapping.key = key.value
     }
 
     private fun placed(node: Node) {
@@ -106,6 +105,21 @@ private fun scalar(
     } else {
         Node.Scalar(place, event.value, bare = event.plain, json = false)
     }
+
+private fun keyOf(
+    event: NodeEvent,
+    place: String,
+): ScalarEvent {
+    val shown = place.ifEmpty { "top level" }
+    if (isReference(event) || (event is ScalarEvent && event.value == MERGE_KEY)) {
+        throw WorkCorpus.WorkShapeError.YamlReference(shown)
+    }
+    return event as? ScalarEvent ?: throw WorkCorpus.DocumentError("The work's $shown has a key that is not text.")
+}
+
+private const val MERGE_KEY = "<<"
+
+private fun isReference(event: NodeEvent): Boolean = event is AliasEvent || event.anchor != null
 
 private fun isTagged(event: NodeEvent): Boolean =
     when (event) {

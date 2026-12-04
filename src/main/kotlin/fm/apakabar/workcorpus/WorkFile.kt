@@ -36,7 +36,7 @@ internal fun assembleWork(yaml: String): Work {
                     lines = piece.lines,
                     partTitle = part.title,
                     partShort = part.short,
-                    partSummary = part.summary ?: "",
+                    partSummary = part.summary.orEmpty(),
                     cutSizes = piece.cuts,
                 )
             }

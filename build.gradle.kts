@@ -9,6 +9,7 @@ plugins {
     `java-library`
     id("com.vanniktech.maven.publish") version "0.37.0"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("dev.detekt") version "2.0.0-alpha.7"
     id("org.jetbrains.dokka") version "2.3.0"
 }
 
@@ -66,7 +67,9 @@ mavenPublishing {
     coordinates("fm.apakabar", "workcorpus-kotlin", version.toString())
     pom {
         name.set("WorkCorpus for Kotlin")
-        description.set("Reads the work a reading exercise is built on: its text, how it is divided, and what a reading of it is held to.")
+        description.set(
+            "Reads the work a reading exercise is built on: its text, how it is divided, and what a reading of it is held to.",
+        )
         url.set("https://github.com/apakabarlabs/workcorpus-kotlin")
         licenses {
             license {
@@ -98,4 +101,9 @@ ktlint {
         exclude("**/generated/**")
         include("**/kotlin/**")
     }
+}
+
+detekt {
+    config.setFrom("$rootDir/config/detekt/detekt.yml")
+    buildUponDefaultConfig = true
 }

@@ -20,11 +20,16 @@ class YamlReadingTests {
                 "--- &a\nfoo: 1\n",
                 "---\nfoo: &a 1\n",
                 "---\nfoo: !!str 1\n",
-                "---\nfree: [1]\nfree: [2]\n",
+                """
+                ---
+                free: [1]
+                free: [2]
+                """.trimIndent() + "\n",
                 "---\nfoo: [1\n",
             )
         for (second in seconds) {
-            val error = assertFailsWith<WorkCorpus.DocumentError>(second) { WorkCorpus.decodeWorkFromBook(book + second) }
+            val error =
+                assertFailsWith<WorkCorpus.DocumentError>(second) { WorkCorpus.decodeWorkFromBook(book + second) }
             assertEquals(SECOND_DOCUMENT, error.message)
         }
     }
@@ -55,20 +60,28 @@ class YamlReadingTests {
         for ((written, problem) in problems) {
             val first = book.replace("    title: First poem\n", written)
 
-            assertEquals(problem, assertFailsWith<WorkCorpus.WorkShapeError> { WorkCorpus.decodeWorkFromBook("$first---\nx: 1\n") })
+            assertEquals(
+                problem,
+                assertFailsWith<WorkCorpus.WorkShapeError> { WorkCorpus.decodeWorkFromBook("$first---\nx: 1\n") },
+            )
         }
     }
 
     @Test
     fun `one document marked with a start and an end is read`() {
-        val work = WorkCorpus.decodeWorkFromBook("---\n$book...\n# after the end\n")
+        val ending =
+            """
+            ...
+            # after the end
+            """.trimIndent() + "\n"
+        val work = WorkCorpus.decodeWorkFromBook("---\n" + book + ending)
 
         assertEquals(listOf("First poem"), work.pieces.map { it.title })
     }
 
     @Test
     fun `a key written as YAML null is text, and as a key the work does not know it is skipped`() {
-        for (key in listOf("null: 1\n", "~: 1\n", "NULL: 1\n", "\"\": 1\n", "? \n: 1\n")) {
+        for (key in listOf("null: 1\n", "~: 1\n", "NULL: 1\n", """"": 1""" + "\n", "? \n: 1\n")) {
             val work = WorkCorpus.decodeWorkFromBook(book + key)
 
             assertEquals(listOf("First poem"), work.pieces.map { it.title }, key)
@@ -77,7 +90,13 @@ class YamlReadingTests {
 
     @Test
     fun `a spelling written as YAML null among the elisions is kept as that text`() {
-        val work = WorkCorpus.decodeWorkFromBook(book.replace("  th’: [the]\n", "  th’: [the]\n  null: [none]\n  ~: [tilde]\n"))
+        val elisions =
+            """
+            |  th’: [the]
+            |  null: [none]
+            |  ~: [tilde]
+            """.trimMargin() + "\n"
+        val work = WorkCorpus.decodeWorkFromBook(book.replace("  th’: [the]\n", elisions))
 
         assertEquals(listOf("none"), work.elisions["null"])
         assertEquals(listOf("tilde"), work.elisions["~"])

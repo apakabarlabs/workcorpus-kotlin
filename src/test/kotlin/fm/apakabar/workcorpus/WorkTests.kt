@@ -19,7 +19,8 @@ class WorkTests {
         val error = assertFailsWith<WorkCorpus.DocumentError> { Work.serializer().deserialize(OtherFormat) }
 
         assertEquals(
-            "A work is read from JSON, not from OtherFormat; YAML is read with WorkCorpus.decodeWork or decodeWorkFromBook.",
+            "A work is read from JSON, not from OtherFormat; " +
+                "YAML is read with WorkCorpus.decodeWork or decodeWorkFromBook.",
             error.message,
         )
     }
@@ -34,14 +35,14 @@ class WorkTests {
     @Test
     fun `difficult words need a positive score threshold`() {
         assertFailsWith<WorkCorpus.WorkShapeError.InvalidDifficultWordThreshold> {
-            WorkCorpus.validateConfiguration(work(threshold = 0))
+            validateConfiguration(work(threshold = 0))
         }
     }
 
     @Test
     fun `the pieces free to read have to be unique members of the work`() {
         assertFailsWith<WorkCorpus.WorkShapeError.InvalidFreePieces> {
-            WorkCorpus.validateConfiguration(work(free = listOf(1, 1)))
+            validateConfiguration(work(free = listOf(1, 1)))
         }
     }
 
@@ -56,7 +57,7 @@ class WorkTests {
 
     @Test
     fun `a book that leaves out the marks inside a word or its elisions is refused, naming the key`() {
-        for ((left, key) in listOf("interior_marks: \"'’-\"\n" to "interior_marks", ELISIONS to "elisions")) {
+        for ((left, key) in listOf(MARKS to "interior_marks", ELISIONS to "elisions")) {
             val book = Fixtures.text("book-with-listening").replace(left, "")
 
             assertNotEquals(Fixtures.text("book-with-listening"), book)
@@ -69,7 +70,7 @@ class WorkTests {
     fun `a book whose marks or elisions are not the kind of value they hold is refused there`() {
         val wrongs =
             listOf(
-                Triple("interior_marks: \"'’-\"\n", "interior_marks: [\"'\"]\n", "interior_marks is not text"),
+                Triple(MARKS, """interior_marks: ["'"]""" + "\n", "interior_marks is not text"),
                 Triple(ELISIONS, "elisions:\n  - th’\n", "elisions is not a mapping"),
                 Triple(ELISIONS, "elisions: null\n", "elisions is not a mapping"),
                 Triple("  th’: [the]\n", "  th’: the\n", "elisions.th’ is not a list"),
@@ -112,11 +113,11 @@ class WorkTests {
     @Test
     fun `what is wrong with a language is said with the value written out`() {
         assertEquals(
-            "The work names its language as \"\\u{200B}\", which is not a language tag such as en, eng or en-GB.",
+            """The work names its language as "\u{200B}", which is not a language tag such as en, eng or en-GB.""",
             WorkCorpus.WorkShapeError.InvalidLanguage("\u200B").message,
         )
         assertEquals(
-            "The work names its language as \"\\u{85}en\", which is not a language tag such as en, eng or en-GB.",
+            """The work names its language as "\u{85}en", which is not a language tag such as en, eng or en-GB.""",
             WorkCorpus.WorkShapeError.InvalidLanguage("\u0085en").message,
         )
     }
@@ -133,7 +134,9 @@ class WorkTests {
     fun `a part held so that it ends before it starts cannot be made`() {
         assertEquals(
             WorkCorpus.WorkShapeError.PartOutOfRange(first = 3, last = 2),
-            assertFailsWith<WorkCorpus.WorkShapeError.PartOutOfRange> { Part(title = "Back", summary = "", first = 3, last = 2) },
+            assertFailsWith<WorkCorpus.WorkShapeError.PartOutOfRange> {
+                Part(title = "Back", summary = "", first = 3, last = 2)
+            },
         )
     }
 
@@ -158,6 +161,13 @@ class WorkTests {
     }
 
     private companion object {
-        const val ELISIONS = "elisions:\n  tatter’d: [tattered]\n  th’: [the]\n"
+        const val MARKS = """interior_marks: "'’-"""" + "\n"
+
+        val ELISIONS =
+            """
+            elisions:
+              tatter’d: [tattered]
+              th’: [the]
+            """.trimIndent() + "\n"
     }
 }

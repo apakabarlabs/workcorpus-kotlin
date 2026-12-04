@@ -49,15 +49,21 @@ class ReadingStageTests {
     fun `a stage is cut the way the work says it is cut`() {
         assertEquals(
             listOf(4, 4, 4, 2),
-            piece(1, lines = 14, cuts = mapOf("block" to listOf(4, 4, 4, 2))).cuts(ReadingStage.BLOCK).map { it.count() },
+            piece(1, lines = 14, cuts = mapOf("block" to listOf(4, 4, 4, 2)))
+                .cuts(ReadingStage.BLOCK)
+                .map { it.count() },
         )
         assertEquals(
             listOf(5, 4, 4, 2),
-            piece(99, lines = 15, cuts = mapOf("block" to listOf(5, 4, 4, 2))).cuts(ReadingStage.BLOCK).map { it.count() },
+            piece(99, lines = 15, cuts = mapOf("block" to listOf(5, 4, 4, 2)))
+                .cuts(ReadingStage.BLOCK)
+                .map { it.count() },
         )
         assertEquals(
             listOf(4, 4, 4),
-            piece(126, lines = 12, cuts = mapOf("block" to listOf(4, 4, 4))).cuts(ReadingStage.BLOCK).map { it.count() },
+            piece(126, lines = 12, cuts = mapOf("block" to listOf(4, 4, 4)))
+                .cuts(ReadingStage.BLOCK)
+                .map { it.count() },
         )
     }
 

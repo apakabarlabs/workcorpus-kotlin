@@ -64,13 +64,17 @@ object WorkCorpus {
         data class PartOutOfRange(
             val first: Int,
             val last: Int,
-        ) : WorkShapeError("A part runs from piece $first to piece $last, which is not a range of pieces in the work.")
+        ) : WorkShapeError(
+                "A part runs from piece $first to piece $last, which is not a range of pieces in the work.",
+            )
 
         /** The free pieces are empty, repeated, or outside the work. */
-        class InvalidFreePieces : WorkShapeError("The list of pieces free to read is empty, repeated, or outside the work.")
+        class InvalidFreePieces :
+            WorkShapeError("The list of pieces free to read is empty, repeated, or outside the work.")
 
         /** The stage field bounds are not increasing values between zero and one. */
-        class InvalidStageFieldScale : WorkShapeError("The stage field bounds are not increasing values between zero and one.")
+        class InvalidStageFieldScale :
+            WorkShapeError("The stage field bounds are not increasing values between zero and one.")
 
         class InvalidDifficultWordThreshold : WorkShapeError("The difficult-word score threshold must be positive.")
 
@@ -86,7 +90,8 @@ object WorkCorpus {
         data class InvalidLanguage(
             val value: String,
         ) : WorkShapeError(
-                "The work names its language as \"${shown(value)}\", which is not a language tag such as en, eng or en-GB.",
+                "The work names its language as \"${shown(value)}\", " +
+                    "which is not a language tag such as en, eng or en-GB.",
             )
 
         data class CutsForUnknownStage(
@@ -158,7 +163,8 @@ object WorkCorpus {
         data class ExplicitTag(
             val place: String,
         ) : WorkShapeError(
-                "The work's $place is written with an explicit YAML tag; a work leaves the kind of each value to its field.",
+                "The work's $place is written with an explicit YAML tag; " +
+                    "a work leaves the kind of each value to its field.",
             )
 
         final override fun toString(): String = "${javaClass.name}: $message"
@@ -243,76 +249,16 @@ object WorkCorpus {
         validateConfiguration(work)
         return work
     }
-
-    internal fun validateConfiguration(work: Work) {
-        var next = 1
-        for (part in work.parts) {
-            if (part.first != next || part.last < part.first) throw WorkShapeError.PartsDoNotCoverTheWork()
-            if (part.last > work.pieces.size) throw WorkShapeError.PartOutOfRange(first = part.first, last = part.last)
-            next = part.last + 1
-        }
-        if (next != work.pieces.size + 1) throw WorkShapeError.PartsDoNotCoverTheWork()
-
-        val free = work.free.toSet()
-        val numbered = 1..work.pieces.size
-        if (free.isEmpty() || free.size != work.free.size || !free.all { it in numbered }) {
-            throw WorkShapeError.InvalidFreePieces()
-        }
-
-        val scale = work.stageField
-        val increasing =
-            scale.untouchedBelow > 0 &&
-                scale.untouchedBelow < scale.begunBelow &&
-                scale.begunBelow < scale.mostBelow &&
-                scale.mostBelow <= 1
-        if (!increasing) throw WorkShapeError.InvalidStageFieldScale()
-
-        if (work.difficultWords.scoreThreshold <= 0) throw WorkShapeError.InvalidDifficultWordThreshold()
-
-        if (!isLanguageTag(work.language)) throw WorkShapeError.InvalidLanguage(work.language)
-    }
-
-    private fun isLanguageTag(value: String): Boolean {
-        val subtags = value.split('-')
-        val language = subtags.first()
-        if (language.length !in 2..3 || !language.all { it in 'a'..'z' }) return false
-        return subtags.drop(1).all { subtag ->
-            subtag.length in 2..8 && subtag.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }
-        }
-    }
-
-    internal fun validateCuts(
-        piece: Int,
-        lines: Int,
-        cutSizes: Map<String, List<Int>>,
-    ) {
-        val labels = cutSizes.entries.sortedWith { a, b -> compareCodePoints(a.key, b.key) }
-        for ((label, sizes) in labels) {
-            val stage =
-                ReadingStage.entries.firstOrNull { it.label == label }
-                    ?: throw WorkShapeError.CutsForUnknownStage(piece = piece, stage = label)
-            if (stage == ReadingStage.LINE) throw WorkShapeError.CutsForLineStage(piece = piece)
-            sizes.firstOrNull { it <= 0 }?.let { empty ->
-                throw WorkShapeError.EmptyCut(piece = piece, stage = label, size = empty)
-            }
-            val cut = sizes.sumOf { it.toLong() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-            if (cut != lines) {
-                throw WorkShapeError.CutsDoNotCoverThePiece(piece = piece, stage = label, cut = cut, lines = lines)
-            }
-        }
-    }
-
-    private fun compareCodePoints(
-        a: String,
-        b: String,
-    ): Int = java.util.Arrays.compare(a.codePoints().toArray(), b.codePoints().toArray())
 }
 
 private fun shown(value: String): String =
     value.codePoints().toArray().joinToString("") { point ->
-        if (point in 0x20..0x7E && point != '"'.code && point != '\\'.code) {
+        if (point in FIRST_PRINTABLE_ASCII..LAST_PRINTABLE_ASCII && point != '"'.code && point != '\\'.code) {
             point.toChar().toString()
         } else {
             "\\u{${Integer.toHexString(point).uppercase()}}"
         }
     }
+
+private const val FIRST_PRINTABLE_ASCII = 0x20
+private const val LAST_PRINTABLE_ASCII = 0x7E

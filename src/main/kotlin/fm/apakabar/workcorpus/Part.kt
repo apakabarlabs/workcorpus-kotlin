@@ -61,17 +61,23 @@ data class Part(
                 element("short", String.serializer().descriptor, isOptional = true)
             }
 
+        private val titleIndex = descriptor.getElementIndex("title")
+        private val summaryIndex = descriptor.getElementIndex("summary")
+        private val firstIndex = descriptor.getElementIndex("first")
+        private val lastIndex = descriptor.getElementIndex("last")
+        private val shortIndex = descriptor.getElementIndex("short")
+
         override fun deserialize(decoder: Decoder): Part = readPart(treeOf(decoder))
 
         override fun serialize(
             encoder: Encoder,
             value: Part,
         ) = encoder.encodeStructure(descriptor) {
-            encodeStringElement(descriptor, 0, value.title)
-            encodeStringElement(descriptor, 1, value.summary)
-            encodeIntElement(descriptor, 2, value.first)
-            encodeIntElement(descriptor, 3, value.last)
-            value.short?.let { encodeStringElement(descriptor, 4, it) }
+            encodeStringElement(descriptor, titleIndex, value.title)
+            encodeStringElement(descriptor, summaryIndex, value.summary)
+            encodeIntElement(descriptor, firstIndex, value.first)
+            encodeIntElement(descriptor, lastIndex, value.last)
+            value.short?.let { encodeStringElement(descriptor, shortIndex, it) }
         }
     }
 }

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.serializer
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 import kotlin.test.assertEquals
@@ -98,7 +99,7 @@ data class WorkCases(
 ) {
     companion object {
         fun shared(): WorkCases =
-            Json.decodeFromJsonElement(serializer(), json(Load().loadOne(Fixtures.text("work-cases"))))
+            Json.decodeFromJsonElement(serializer<WorkCases>(), json(Load().loadOne(Fixtures.text("work-cases"))))
 
         private fun json(value: Any?): JsonElement =
             when (value) {

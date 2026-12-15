@@ -49,7 +49,7 @@ data class WorkCase(
         }
 
     private fun decodeJsonBook(document: String): Work {
-        val work = Json.decodeFromString(Work.serializer(), document)
+        val work = Json.decodeFromString(serializer<Work>(), document)
         WorkCorpus.validate(work.pieces)
         validateConfiguration(work)
         return work

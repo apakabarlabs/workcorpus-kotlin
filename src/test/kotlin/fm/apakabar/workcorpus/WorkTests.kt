@@ -7,6 +7,7 @@ import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,7 +17,7 @@ import kotlin.test.assertTrue
 class WorkTests {
     @Test
     fun `the serializer reads a work from JSON alone, and sends YAML to the decoding functions`() {
-        val error = assertFailsWith<WorkCorpus.DocumentError> { Work.serializer().deserialize(OtherFormat) }
+        val error = assertFailsWith<WorkCorpus.DocumentError> { serializer<Work>().deserialize(OtherFormat) }
 
         assertEquals(
             "A work is read from JSON, not from OtherFormat; " +
@@ -106,8 +107,8 @@ class WorkTests {
 
     private fun jsonDecoders(document: String): List<() -> Work> =
         listOf(
-            { Json.decodeFromString(Work.serializer(), document) },
-            { Json.decodeFromJsonElement(Work.serializer(), Json.parseToJsonElement(document)) },
+            { Json.decodeFromString(serializer<Work>(), document) },
+            { Json.decodeFromJsonElement(serializer<Work>(), Json.parseToJsonElement(document)) },
         )
 
     @Test
